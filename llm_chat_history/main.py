@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 app=FastAPI()
 
 class message(BaseModel):
-    id : int
+    id : Optional[int]= None
     role : Literal["user", "assistant"]
     content:str
 
@@ -90,7 +90,7 @@ def id_chats(id : int , response : Response):
     chat=find_id(id)
     if not chat:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND , detail=f"chat wih {id} not exists")
-    return {"post detail": f"post {id}"}
+    return {"post detail": f"post {id}{chat}"}
 
 def find_index(post_id: int):
     for i, p in enumerate(my_chats):
@@ -108,10 +108,20 @@ def update_chat(id: int, chat:chats):
     my_chats[index]=chat_dict
     return {"data": chat_dict}
 
-@app.delete("/cahts/{id}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/chats/{id}", status_code=status.HTTP_204_NO_CONTENT)
 def dedlete_chat(id: int ):
     index=find_index(id)
     if index ==None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{id }not found ")
     my_chats.pop(index)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@app.post("/chats/{id}/messages")
+def add_message(id : int ,messages : message):
+    index=find_index(id)
+    if index ==None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{id }not found ")
+    message_dict=messages.dict()
+    message_dict["id"]=random.randrange(1, 100000000000000000000000)
+    my_chats[index]["messages"].append(message_dict)
+    return {"data": message_dict}
